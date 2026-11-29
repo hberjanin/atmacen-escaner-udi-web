@@ -3,7 +3,8 @@ import { createScanner } from "./scanner.mjs";
 
 const ui = Object.fromEntries([
   "scan", "camera-status", "workspace", "camera", "video", "count", "scroll",
-  "empty", "codes", "feedback", "reset", "resume", "row", "install", "torch"
+  "empty", "codes", "feedback", "reset", "resume", "row", "install", "torch",
+  "camera-picker", "camera-select"
 ].map((id) => [id, document.getElementById(id)]));
 
 const android = navigator.userAgentData?.platform === "Android" || /Android/i.test(navigator.userAgent);
@@ -17,6 +18,8 @@ let restartOnReturn = false;
 let installPrompt;
 let ignoredCode;
 let audio;
+let selectedCamera = "";
+let cameraListRequest = 0;
 const recentReads = new Map();
 const SAME_PRESENTATION_MS = 900;
 
@@ -115,6 +118,10 @@ function clearSession() {
 const scanner = createScanner(ui.video, {
   mobile,
   onCode: capture,
+  onCamera(deviceId) {
+    selectedCamera = deviceId;
+    refreshCameras();
+  },
   onTorch(available) {
     ui.torch.hidden = !available;
     ui.torch.disabled = false;
@@ -130,11 +137,39 @@ const scanner = createScanner(ui.video, {
   }
 });
 
+async function refreshCameras() {
+  if (mobile || !navigator.mediaDevices?.enumerateDevices) return;
+  const request = ++cameraListRequest;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    if (request !== cameraListRequest) return;
+    const cameras = devices.filter((device) => device.kind === "videoinput" && device.deviceId);
+    if (!cameras.some((camera) => camera.deviceId === selectedCamera)) selectedCamera = "";
+    const options = [new Option("Predeterminada", ""), ...cameras.map((camera, index) =>
+      new Option(camera.label || `Cámara ${index + 1}`, camera.deviceId))];
+    ui["camera-select"].replaceChildren(...options);
+    ui["camera-select"].value = selectedCamera;
+    ui["camera-picker"].hidden = cameras.length < 2;
+  } catch {
+    // The default camera is still available without device enumeration.
+  }
+}
+
+refreshCameras();
+navigator.mediaDevices?.addEventListener?.("devicechange", refreshCameras);
+ui["camera-select"].addEventListener("change", () => {
+  selectedCamera = ui["camera-select"].value;
+  if (scanner.active) {
+    scanner.stop();
+    scanner.start(selectedCamera);
+  }
+});
+
 ui.scan.addEventListener("click", () => {
   if (scanner.active) scanner.stop();
   else {
     unlockAudio();
-    scanner.start();
+    scanner.start(selectedCamera);
   }
 });
 ui.torch.addEventListener("click", async () => {

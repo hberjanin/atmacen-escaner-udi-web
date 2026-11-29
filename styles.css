@@ -39,6 +39,9 @@ button:disabled { opacity: .55; cursor: default; }
   gap: .6rem;
 }
 .brand { justify-content: space-between; margin-bottom: .55rem; }
+.scan-controls { flex-wrap: wrap; }
+#camera-picker { display: flex; align-items: center; gap: .4rem; font-size: .875rem; }
+#camera-select { max-width: min(18rem, 65vw); min-height: 2rem; color: inherit; font: inherit; }
 h1, h2, p { margin: 0; }
 h1 { display: flex; align-items: center; gap: .55rem; font-size: clamp(1.05rem, 3vw, 1.45rem); }
 h2 { font-size: 1rem; }

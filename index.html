@@ -8,8 +8,8 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./branding/udi-scanner-192.png">
   <link rel="apple-touch-icon" href="./branding/udi-scanner-180.png">
-  <link rel="stylesheet" href="./styles.css?v=4">
-  <script type="module" src="./app.js?v=3"></script>
+  <link rel="stylesheet" href="./styles.css?v=5">
+  <script type="module" src="./app.js?v=4"></script>
 </head>
 <body>
   <main class="app">
@@ -21,6 +21,7 @@
       <div class="scan-controls">
         <button id="scan" class="primary" type="button" aria-pressed="false">Escanear código</button>
         <p id="camera-status" role="status">Cámara desactivada</p>
+        <label id="camera-picker" hidden>Cámara <select id="camera-select"></select></label>
       </div>
     </header>
     <div id="workspace" class="workspace">

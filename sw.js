@@ -1,9 +1,9 @@
 const CACHE_PREFIX = "atmacen-udi-lite-";
-const CACHE_NAME = CACHE_PREFIX + "v5-offline-shell";
+const CACHE_NAME = CACHE_PREFIX + "v6-offline-shell";
 const APP_SHELL = [
   "./index.html",
-  "./styles.css?v=4",
-  "./app.js?v=3",
+  "./styles.css?v=5",
+  "./app.js?v=4",
   "./udi-parser.mjs",
   "./scanner.mjs",
   "./scanner-worker.mjs",

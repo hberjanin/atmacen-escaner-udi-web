@@ -1,6 +1,6 @@
 const FRAME_TIMEOUT = 2500;
 
-export function createScanner(video, { mobile, onCode, onStatus, onTorch }) {
+export function createScanner(video, { mobile, onCode, onStatus, onTorch, onCamera }) {
   let session;
 
   function stop() {
@@ -20,7 +20,7 @@ export function createScanner(video, { mobile, onCode, onStatus, onTorch }) {
     onStatus(false, message);
   }
 
-  async function start() {
+  async function start(deviceId) {
     if (session) return;
     const current = { started: performance.now(), worker: null };
     session = current;
@@ -34,7 +34,8 @@ export function createScanner(video, { mobile, onCode, onStatus, onTorch }) {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: {
-          ...(mobile ? { facingMode: { ideal: "environment" } } : {}),
+          ...(deviceId ? { deviceId: { exact: deviceId } } :
+            mobile ? { facingMode: { ideal: "environment" } } : {}),
           width: { ideal: 1280 }, height: { ideal: 720 }
         }
       });
@@ -51,8 +52,9 @@ export function createScanner(video, { mobile, onCode, onStatus, onTorch }) {
       video.srcObject = stream;
       await video.play();
       if (session !== current) return;
+      const [track] = stream.getVideoTracks();
+      onCamera(track?.getSettings?.()?.deviceId || deviceId || "");
       if (mobile) {
-        const [track] = stream.getVideoTracks();
         if (track?.getCapabilities?.()?.torch === true) {
           current.torchTrack = track;
           onTorch(true);
@@ -82,6 +84,7 @@ export function createScanner(video, { mobile, onCode, onStatus, onTorch }) {
       const messages = {
         NotAllowedError: "Acceso a la cámara denegado. Revisa el permiso del navegador.",
         NotFoundError: "No se encontró una cámara.",
+        OverconstrainedError: "La cámara seleccionada ya no está disponible.",
         NotReadableError: "La cámara está ocupada o no se puede abrir."
       };
       fail(messages[error.name] || error.message || "No se pudo abrir la cámara.");
