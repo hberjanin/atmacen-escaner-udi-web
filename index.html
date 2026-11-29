@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f7a800">
+  <title>ATmacen Escáner UDI</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./branding/udi-scanner-192.png">
+  <link rel="apple-touch-icon" href="./branding/udi-scanner-180.png">
+  <link rel="stylesheet" href="./styles.css?v=3">
+  <script type="module" src="./app.js?v=2"></script>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <h1><img src="./branding/udi-scanner-64.png" width="32" height="32" alt="">ATmacen Escáner UDI</h1>
+        <button id="install" type="button" hidden>Instalar</button>
+      </div>
+      <div class="scan-controls">
+        <button id="scan" class="primary" type="button" aria-pressed="false">Escanear código</button>
+        <p id="camera-status" role="status">Cámara desactivada</p>
+      </div>
+    </header>
+    <div id="workspace" class="workspace">
+      <div id="camera" class="camera" hidden>
+        <video id="video" autoplay muted playsinline aria-label="Vista de la cámara"></video>
+      </div>
+      <section class="captures" aria-labelledby="capture-title">
+        <div class="list-header">
+          <h2 id="capture-title">UDI capturados</h2>
+          <span id="count" aria-label="Número de UDI capturados">0</span>
+        </div>
+        <div id="scroll" class="scroll" tabindex="0" aria-label="Lista de UDI">
+          <p id="empty" class="empty">Todavía no hay códigos.</p>
+          <ol id="codes"></ol>
+        </div>
+      </section>
+    </div>
+    <footer>
+      <p id="feedback" role="status"></p>
+      <button id="reset" class="danger" type="button" disabled>Reset</button>
+    </footer>
+  </main>
+  <dialog id="resume" aria-labelledby="resume-title">
+    <h2 id="resume-title">¿Conservar los UDI?</h2>
+    <p>La sesión tiene códigos capturados.</p>
+    <form method="dialog">
+      <button class="danger" value="clear">Borrar</button>
+      <button class="primary" value="keep" autofocus>Mantener</button>
+    </form>
+  </dialog>
+  <template id="row">
+    <li>
+      <div class="row">
+        <code></code>
+        <div class="actions">
+          <button data-action="copy" type="button">Copiar</button>
+          <button data-action="product" type="button" aria-expanded="false">Ver producto</button>
+          <button data-action="delete" class="danger" type="button">Borrar</button>
+        </div>
+      </div>
+      <div class="product" role="status" hidden></div>
+    </li>
+  </template>
+</body>
+</html>
