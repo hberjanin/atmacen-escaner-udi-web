@@ -45,9 +45,24 @@ h2 { font-size: 1rem; }
 #camera-status, #feedback, .empty { color: #4f625a; font-size: .875rem; }
 #feedback { flex: 1; min-width: 0; }
 .workspace { display: grid; min-height: 0; gap: .75rem; }
-.workspace.scanning { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-.camera { min-height: 0; overflow: hidden; border-radius: .8rem; background: #16201e; }
+.app:has(.workspace.scanning) { max-width: none; }
+.workspace.scanning { grid-template-columns: minmax(0, 7fr) minmax(320px, 3fr); }
+.camera { position: relative; min-height: 0; overflow: hidden; border-radius: .8rem; background: #16201e; }
 video { display: block; width: 100%; height: 100%; object-fit: contain; }
+.torch {
+  position: absolute;
+  right: .65rem;
+  top: .65rem;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #16201eea;
+  border-color: #aab9b2;
+  color: white;
+}
+.torch[aria-pressed="true"] { background: #ffb000; border-color: #ffb000; color: #241703; }
 .captures {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -75,12 +90,12 @@ dialog p { margin: .6rem 0 1rem; }
 dialog form { display: flex; justify-content: flex-end; gap: .5rem; }
 dialog::backdrop { background: #18252a88; }
 @media (max-width: 700px) {
-  .workspace.scanning { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1.55fr); }
+  .workspace.scanning { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 2fr) minmax(8rem, 1fr); }
   .row { align-items: flex-start; flex-direction: column; gap: .35rem; }
   .actions { flex-wrap: wrap; }
 }
 @media (max-height: 420px) {
   .app, .workspace { gap: .35rem; }
   .brand { margin-bottom: .25rem; }
-  .workspace.scanning { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); }
+  .workspace.scanning { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 }

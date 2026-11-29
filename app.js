@@ -3,10 +3,11 @@ import { createScanner } from "./scanner.mjs";
 
 const ui = Object.fromEntries([
   "scan", "camera-status", "workspace", "camera", "video", "count", "scroll",
-  "empty", "codes", "feedback", "reset", "resume", "row", "install"
+  "empty", "codes", "feedback", "reset", "resume", "row", "install", "torch"
 ].map((id) => [id, document.getElementById(id)]));
 
 const android = navigator.userAgentData?.platform === "Android" || /Android/i.test(navigator.userAgent);
+const mobile = android || /iPhone|iPad|iPod/.test(navigator.userAgent);
 const rows = new Map();
 const products = new Map();
 const rowForElement = new WeakMap();
@@ -15,19 +16,70 @@ let resumePending = false;
 let restartOnReturn = false;
 let installPrompt;
 let ignoredCode;
+let audio;
+const recentReads = new Map();
+const SAME_PRESENTATION_MS = 900;
+
+function unlockAudio() {
+  try {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    audio ??= new Audio();
+    if (audio.state !== "running") audio.resume().catch(() => {});
+  } catch {
+    // A browser without audio can still scan.
+  }
+}
+
+function playScanSound(duplicate) {
+  if (audio?.state !== "running") return;
+  try {
+    const time = audio.currentTime;
+    const notes = duplicate ? [260, 175] : [1047, 1568];
+    notes.forEach((frequency, index) => {
+      const start = time + index * .07;
+      const end = start + (duplicate ? .13 : .25);
+      const oscillator = audio.createOscillator();
+      const gain = audio.createGain();
+      oscillator.type = duplicate ? "triangle" : "sine";
+      oscillator.frequency.value = frequency;
+      gain.gain.setValueAtTime(.001, start);
+      gain.gain.exponentialRampToValueAtTime(duplicate ? .19 : .16, start + .012);
+      gain.gain.exponentialRampToValueAtTime(.001, end);
+      oscillator.connect(gain).connect(audio.destination);
+      oscillator.start(start);
+      oscillator.stop(end);
+    });
+  } catch {
+    // Audio feedback must never interrupt capture.
+  }
+}
 
 function capture(raw) {
   if (typeof raw !== "string" || document.hidden || ui.resume.open) return;
   // Strip reader framing only. Serial and lot identifiers are case-sensitive.
   const key = raw.replace(/^\][A-Za-z]\d/, "").replace(/^\x1d/, "");
+  if (!key.trim()) return;
+  const now = performance.now();
   if (ignoredCode?.key === key) {
-    const now = performance.now();
     const stillVisible = now - ignoredCode.seen < 1000;
     ignoredCode.seen = now;
     if (stillVisible) return;
     ignoredCode = null;
   }
-  if (!key.trim() || rows.has(key)) return;
+  for (const [code, seen] of recentReads) {
+    if (now - seen < SAME_PRESENTATION_MS) break;
+    recentReads.delete(code);
+  }
+  const stillPresented = recentReads.delete(key);
+  recentReads.set(key, now);
+  if (rows.has(key)) {
+    if (!stillPresented) {
+      playScanSound(true);
+      ui.feedback.textContent = "UDI duplicado.";
+    }
+    return;
+  }
 
   const element = ui.row.content.firstElementChild.cloneNode(true);
   element.querySelector("code").textContent = raw;
@@ -37,6 +89,8 @@ function capture(raw) {
   const nearBottom = ui.scroll.scrollHeight - ui.scroll.scrollTop - ui.scroll.clientHeight <= 24;
   ui.codes.append(element);
   updateCount();
+  playScanSound(false);
+  ui.feedback.textContent = "UDI capturado.";
   if (nearBottom) ui.scroll.scrollTop = ui.scroll.scrollHeight;
 }
 
@@ -51,6 +105,7 @@ function clearSession() {
   lookupSession = new AbortController();
   products.clear();
   rows.clear();
+  recentReads.clear();
   ignoredCode = null;
   ui.codes.replaceChildren();
   ui.feedback.textContent = "Lista vaciada.";
@@ -58,18 +113,41 @@ function clearSession() {
 }
 
 const scanner = createScanner(ui.video, {
-  mobile: android,
+  mobile,
   onCode: capture,
+  onTorch(available) {
+    ui.torch.hidden = !available;
+    ui.torch.disabled = false;
+    ui.torch.setAttribute("aria-pressed", "false");
+  },
   onStatus(active, message) {
     ui.scan.textContent = active ? "Detener escaneo" : "Escanear código";
     ui.scan.setAttribute("aria-pressed", active);
     ui.camera.hidden = !active;
     ui.workspace.classList.toggle("scanning", active);
     ui["camera-status"].textContent = message;
+    if (!active) recentReads.clear();
   }
 });
 
-ui.scan.addEventListener("click", () => scanner.active ? scanner.stop() : scanner.start());
+ui.scan.addEventListener("click", () => {
+  if (scanner.active) scanner.stop();
+  else {
+    unlockAudio();
+    scanner.start();
+  }
+});
+ui.torch.addEventListener("click", async () => {
+  ui.torch.disabled = true;
+  try {
+    const enabled = await scanner.setTorch(ui.torch.getAttribute("aria-pressed") !== "true");
+    if (enabled !== null) ui.torch.setAttribute("aria-pressed", enabled);
+  } catch {
+    if (!ui.torch.hidden) ui.feedback.textContent = "No se pudo cambiar la linterna.";
+  } finally {
+    ui.torch.disabled = false;
+  }
+});
 ui.reset.addEventListener("click", () => {
   scanner.stop();
   clearSession();
@@ -213,6 +291,7 @@ async function toggleProduct(item, button) {
 function resumeCamera() {
   if (!restartOnReturn || document.hidden || ui.resume.open) return;
   restartOnReturn = false;
+  unlockAudio();
   scanner.start();
 }
 

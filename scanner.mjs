@@ -1,6 +1,6 @@
 const FRAME_TIMEOUT = 2500;
 
-export function createScanner(video, { mobile, onCode, onStatus }) {
+export function createScanner(video, { mobile, onCode, onStatus, onTorch }) {
   let session;
 
   function stop() {
@@ -11,6 +11,7 @@ export function createScanner(video, { mobile, onCode, onStatus }) {
     current.worker?.terminate();
     current.stream?.getTracks().forEach((track) => track.stop());
     video.srcObject = null;
+    onTorch(false);
     onStatus(false, "Cámara desactivada");
   }
 
@@ -50,6 +51,13 @@ export function createScanner(video, { mobile, onCode, onStatus }) {
       video.srcObject = stream;
       await video.play();
       if (session !== current) return;
+      if (mobile) {
+        const [track] = stream.getVideoTracks();
+        if (track?.getCapabilities?.()?.torch === true) {
+          current.torchTrack = track;
+          onTorch(true);
+        }
+      }
       clearTimeout(current.timer);
       current.started = performance.now();
       current.canvas = document.createElement("canvas");
@@ -159,5 +167,13 @@ export function createScanner(video, { mobile, onCode, onStatus }) {
     }
   }
 
-  return { start, stop, get active() { return Boolean(session); } };
+  async function setTorch(enabled) {
+    const current = session;
+    if (!current?.torchTrack) return null;
+    await current.torchTrack.applyConstraints({ advanced: [{ torch: enabled }] });
+    if (session !== current) return null;
+    return current.torchTrack.getSettings?.().torch ?? enabled;
+  }
+
+  return { start, stop, setTorch, get active() { return Boolean(session); } };
 }
